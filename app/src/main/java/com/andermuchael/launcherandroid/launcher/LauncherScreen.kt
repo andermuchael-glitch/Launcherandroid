@@ -569,7 +569,7 @@ fun LauncherScreen() {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(start = 18.dp, end = 12.dp, top = 10.dp, bottom = 6.dp)
+                .padding(start = 18.dp, end = 12.dp, top = 30.dp, bottom = 6.dp)
         ) {
             Spacer(Modifier.height(12.dp))
             JarvisCommandHeader(
@@ -859,7 +859,7 @@ private fun MinimalFavoriteItem(
                     Image(
                         bitmap = iconBitmap,
                         contentDescription = app.label,
-                        modifier = Modifier.size((iconSize * 0.76f).coerceIn(24f, 36f).dp).clip(iconShape(iconStyle))
+                        modifier = Modifier.size((iconSize * 0.76f).coerceIn(24f, 36f).dp).clip(iconShape(iconStyle)).then(if (iconStyle == "J.A.R.V.I.S") Modifier.border(1.dp, Color(0xFF62E9F7), iconShape(iconStyle)) else Modifier)
                     )
                 } else {
                     Icon(Icons.Default.Apps, contentDescription = null, tint = Color.White.copy(alpha = 0.55f))
@@ -1263,10 +1263,10 @@ private fun LauncherSettings(
                 HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
                 Spacer(Modifier.height(10.dp))
                 Text("Formato dos ícones", color = Color.White, fontWeight = FontWeight.SemiBold)
-                Text("Personalize a moldura dos ícones dos aplicativos.", color = Color.White.copy(alpha = 0.55f), style = MaterialTheme.typography.bodySmall)
+                Text("Escolha o acabamento dos ícones. O modo J.A.R.V.I.S usa moldura tecnológica azul-ciano.", color = Color.White.copy(alpha = 0.55f), style = MaterialTheme.typography.bodySmall)
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    listOf("Arredondado", "Circular", "Quadrado").forEach { style ->
+                    listOf("Arredondado", "Circular", "Quadrado", "J.A.R.V.I.S").forEach { style ->
                         Column(modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable { onIconStyleChange(style) }.padding(5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Surface(modifier = Modifier.size(36.dp), shape = iconShape(style), color = themeAccent(themeName).copy(alpha = if (iconStyle == style) 0.95f else 0.35f)) {
                                 Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.Apps, contentDescription = null, tint = Color.White) }
@@ -1561,6 +1561,7 @@ private fun themeAccent(themeName: String): Color = when (themeName) {
 private fun iconShape(style: String): androidx.compose.ui.graphics.Shape = when (style) {
     "Circular" -> CircleShape
     "Quadrado" -> RoundedCornerShape(3.dp)
+    "J.A.R.V.I.S" -> RoundedCornerShape(14.dp)
     else -> RoundedCornerShape(12.dp)
 }
 
@@ -1971,7 +1972,7 @@ private fun RowScope.FavoriteItem(app: AppInfo, onClick: () -> Unit) {
     Column(modifier = Modifier.weight(1f).clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
         Surface(shape = RoundedCornerShape(17.dp), color = Color.White.copy(alpha = 0.10f)) {
             if (iconBitmap != null) {
-                Image(bitmap = iconBitmap, contentDescription = app.label, modifier = Modifier.padding(7.dp).size(48.dp))
+                Image(bitmap = iconBitmap, contentDescription = app.label, modifier = Modifier.padding(7.dp).size(48.dp).clip(iconShape(iconStyle)).then(if (iconStyle == "J.A.R.V.I.S") Modifier.border(1.dp, Color(0xFF62E9F7), iconShape(iconStyle)) else Modifier))
             } else {
                 Icon(Icons.Default.Apps, contentDescription = null, modifier = Modifier.padding(7.dp).size(48.dp), tint = Color.White.copy(alpha = 0.55f))
             }
@@ -2136,7 +2137,7 @@ private fun AppLongPressMenu(app: AppInfo, isFavorite: Boolean, onDismiss: () ->
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (iconBitmap != null) {
-                    Image(bitmap = iconBitmap, contentDescription = null, modifier = Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)))
+                    Image(bitmap = iconBitmap, contentDescription = null, modifier = Modifier.size(46.dp).clip(iconShape("J.A.R.V.I.S")).border(1.dp, Color(0xFF62E9F7).copy(alpha = 0.7f), iconShape("J.A.R.V.I.S")))
                 } else {
                     Icon(Icons.Default.Apps, contentDescription = null, modifier = Modifier.size(46.dp), tint = Color.White.copy(alpha = 0.6f))
                 }
