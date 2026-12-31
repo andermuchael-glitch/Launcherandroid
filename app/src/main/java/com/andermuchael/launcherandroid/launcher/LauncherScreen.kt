@@ -686,7 +686,28 @@ fun LauncherScreen() {
                 }
             }
 
-            Spacer(Modifier.height(5.dp))
+            Spacer(Modifier.height(9.dp))
+            Surface(
+                modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFF55DFF2).copy(alpha = 0.20f), RoundedCornerShape(16.dp)),
+                shape = RoundedCornerShape(16.dp),
+                color = Color(0xFF061521).copy(alpha = 0.72f)
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 9.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 5.dp, bottom = 7.dp)) {
+                        Text("CENTRAL DE UTILITÁRIOS", color = Color(0xFF62E9F7), fontSize = 9.sp, letterSpacing = 1.4.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.weight(1f))
+                        Text("ACESSO RÁPIDO", color = Color.White.copy(alpha = 0.38f), fontSize = 8.sp, letterSpacing = 0.8.sp)
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
+                        JarvisUtilityTile("▦", "Calculadora", Modifier.weight(1f)) { openLauncherUtility(context, "calculator") }
+                        JarvisUtilityTile("▣", "Agenda", Modifier.weight(1f)) { openLauncherUtility(context, "calendar") }
+                        JarvisUtilityTile("◷", "Alarme", Modifier.weight(1f)) { openAlarm(context) }
+                        JarvisUtilityTile("⚙", "Sistema", Modifier.weight(1f)) { openLauncherUtility(context, "settings") }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(7.dp))
             Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 if (appsLoading && visibleHomeApps.isEmpty()) {
                     Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
@@ -2320,6 +2341,45 @@ private fun requestDefaultLauncher(context: Context) {
         }
     }
 }
+@Composable
+private fun JarvisUtilityTile(symbol: String, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Column(
+        modifier = modifier.clip(RoundedCornerShape(11.dp))
+            .background(Color(0xFF12303D).copy(alpha = 0.55f))
+            .clickable(onClick = onClick)
+            .padding(vertical = 8.dp, horizontal = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(symbol, color = Color(0xFF62E9F7), fontSize = 19.sp, fontWeight = FontWeight.Light)
+        Spacer(Modifier.height(2.dp))
+        Text(label, color = Color.White.copy(alpha = 0.88f), fontSize = 9.sp, maxLines = 1)
+    }
+}
+
+private fun openLauncherUtility(context: Context, utility: String) {
+    when (utility) {
+        "settings" -> runCatching { context.startActivity(Intent(android.provider.Settings.ACTION_SETTINGS)) }
+        "calendar" -> {
+            val calendarIntent = Intent(Intent.ACTION_VIEW, Uri.parse("content://com.android.calendar/time/${System.currentTimeMillis()}"))
+            runCatching { context.startActivity(calendarIntent) }
+                .onFailure { runCatching { context.startActivity(Intent(Intent.ACTION_INSERT).setData(Uri.parse("content://com.android.calendar/events"))) } }
+        }
+        "calculator" -> {
+            val calculator = runCatching {
+                context.packageManager.getInstalledApplications(PackageManager.GET_META_DATA)
+                    .firstOrNull { app ->
+                        val label = context.packageManager.getApplicationLabel(app).toString().lowercase(Locale.ROOT)
+                        (label.contains("calculadora") || label.contains("calculator")) &&
+                            context.packageManager.getLaunchIntentForPackage(app.packageName) != null
+                    }?.packageName
+            }.getOrNull()
+            val intent = calculator?.let { context.packageManager.getLaunchIntentForPackage(it) }
+            if (intent != null) runCatching { context.startActivity(intent) }
+            else android.widget.Toast.makeText(context, "Calculadora não encontrada neste aparelho.", android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+}
+
 private fun openAlarm(context: Context) {
     val setAlarm = Intent(android.provider.AlarmClock.ACTION_SET_ALARM).apply {
         putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, false)
