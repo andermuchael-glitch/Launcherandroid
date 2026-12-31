@@ -1972,7 +1972,7 @@ private fun RowScope.FavoriteItem(app: AppInfo, onClick: () -> Unit) {
     Column(modifier = Modifier.weight(1f).clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
         Surface(shape = RoundedCornerShape(17.dp), color = Color.White.copy(alpha = 0.10f)) {
             if (iconBitmap != null) {
-                Image(bitmap = iconBitmap, contentDescription = app.label, modifier = Modifier.padding(7.dp).size(48.dp).clip(iconShape(iconStyle)).then(if (iconStyle == "J.A.R.V.I.S") Modifier.border(1.dp, Color(0xFF62E9F7), iconShape(iconStyle)) else Modifier))
+                Image(bitmap = iconBitmap, contentDescription = app.label, modifier = Modifier.padding(7.dp).size(48.dp).clip(RoundedCornerShape(12.dp)))
             } else {
                 Icon(Icons.Default.Apps, contentDescription = null, modifier = Modifier.padding(7.dp).size(48.dp), tint = Color.White.copy(alpha = 0.55f))
             }
