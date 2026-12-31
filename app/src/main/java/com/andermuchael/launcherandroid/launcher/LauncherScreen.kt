@@ -1772,8 +1772,9 @@ private fun AppDrawer(
                             awaitEachGesture {
                                 val down = awaitFirstDown(requireUnconsumed = false)
                                 var lastTarget = -1
-                                // Mantém o cálculo dentro do escopo do gesto, que é um
-                                // restricted coroutine scope do Compose.
+                                var scrollJob: kotlinx.coroutines.Job? = null
+                                // O gesto calcula o alvo; a rolagem roda em uma coroutine
+                                // controlada fora do AwaitPointerEventScope.
                                 val initialY = down.position.y.coerceIn(0f, size.height.toFloat())
                                 val initialFraction = if (size.height > 0) initialY / size.height else 0f
                                 val initialLetter = alphabet[(initialFraction * alphabet.size).toInt().coerceIn(0, alphabet.lastIndex)]
@@ -1783,7 +1784,8 @@ private fun AppDrawer(
                                     }?.value
                                 if (initialTarget != null) {
                                     lastTarget = initialTarget
-                                    listState.scrollToItem(initialTarget)
+                                    scrollJob?.cancel()
+                                    scrollJob = scope.launch { listState.scrollToItem(initialTarget) }
                                 }
                                 while (true) {
                                     val event = awaitPointerEvent()
@@ -1799,7 +1801,8 @@ private fun AppDrawer(
                                     // Rolagem sequencial, sem criar corrotinas concorrentes.
                                     if (target != null && target != lastTarget) {
                                         lastTarget = target
-                                        listState.scrollToItem(target)
+                                        scrollJob?.cancel()
+                                        scrollJob = scope.launch { listState.scrollToItem(target) }
                                     }
                                 }
                             }
