@@ -66,6 +66,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.border
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Color
@@ -570,41 +571,16 @@ fun LauncherScreen() {
                 .fillMaxSize()
                 .padding(start = 18.dp, end = 12.dp, top = 10.dp, bottom = 6.dp)
         ) {
-            Spacer(Modifier.height(20.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    CompactClockAndDate(showDate = showDate, onAlarm = { openAlarm(context) })
-                    if (weatherCity.isNotBlank()) {
-                        Spacer(Modifier.height(2.dp))
-                        Row(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(10.dp))
-                                .clickable { weatherExpanded = !weatherExpanded }
-                                .padding(end = 8.dp, top = 2.dp, bottom = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                weather?.let { weatherDescription(it.code) } ?: "Clima de $weatherCity",
-                                color = Color.White.copy(alpha = 0.86f),
-                                style = MaterialTheme.typography.labelMedium,
-                                maxLines = 1
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                weather?.let { "${it.temperature.roundToInt()}°" } ?: "…",
-                                color = Color.White,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Spacer(Modifier.width(5.dp))
-                            Text(if (weatherExpanded) "⌃" else "⌄", color = Color.White.copy(alpha = 0.75f), fontSize = 16.sp)
-                        }
-                    }
-                }
-                IconButton(onClick = { settingsOpen = true }) {
-                    Icon(Icons.Default.Settings, contentDescription = "Configurar", tint = Color.White.copy(alpha = 0.82f))
-                }
-            }
+            Spacer(Modifier.height(12.dp))
+            JarvisCommandHeader(
+                showDate = showDate,
+                weather = weather,
+                weatherCity = weatherCity,
+                weatherExpanded = weatherExpanded,
+                onWeatherClick = { weatherExpanded = !weatherExpanded },
+                onAlarm = { openAlarm(context) },
+                onSettings = { settingsOpen = true }
+            )
 
             if (weatherExpanded && weatherCity.isNotBlank()) {
                 Surface(
@@ -680,15 +656,16 @@ fun LauncherScreen() {
 
             Spacer(Modifier.height(8.dp))
             Surface(
-                modifier = Modifier.fillMaxWidth().height(44.dp),
-                shape = RoundedCornerShape(22.dp),
-                color = Color.White.copy(alpha = 0.12f)
+                modifier = Modifier.fillMaxWidth().height(48.dp)
+                    .border(1.dp, Color(0xFF48DDF5).copy(alpha = 0.28f), RoundedCornerShape(15.dp)),
+                shape = RoundedCornerShape(15.dp),
+                color = Color(0xFF071722).copy(alpha = 0.70f)
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 13.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Default.Search, contentDescription = null, tint = Color.White.copy(alpha = 0.68f))
+                    Icon(Icons.Default.Search, contentDescription = null, tint = Color(0xFF59E5F5))
                     Spacer(Modifier.width(9.dp))
                     androidx.compose.foundation.text.BasicTextField(
                         value = query,
@@ -697,7 +674,7 @@ fun LauncherScreen() {
                         modifier = Modifier.weight(1f),
                         textStyle = LocalTextStyle.current.copy(color = Color.White, fontSize = 15.sp),
                         decorationBox = { inner ->
-                            if (query.isBlank()) Text("Buscar aplicativos", color = Color.White.copy(alpha = 0.55f))
+                            if (query.isBlank()) Text("BUSCAR APLICATIVOS", color = Color(0xFFB4D6E0).copy(alpha = 0.68f), fontSize = 12.sp, letterSpacing = 1.1.sp)
                             inner()
                         }
                     )
@@ -1444,6 +1421,84 @@ private fun rememberAppIconBitmap(app: AppInfo): ImageBitmap? {
         }
     }
     return bitmap
+}
+
+@Composable
+private fun JarvisCommandHeader(
+    showDate: Boolean,
+    weather: WeatherData?,
+    weatherCity: String,
+    weatherExpanded: Boolean,
+    onWeatherClick: () -> Unit,
+    onAlarm: () -> Unit,
+    onSettings: () -> Unit
+) {
+    var now by remember { mutableStateOf(Date()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            now = Date()
+            delay(15_000)
+        }
+    }
+    val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(now)
+    val date = SimpleDateFormat("EEE, dd MMM", Locale("pt", "BR")).format(now).uppercase(Locale("pt", "BR"))
+    val cyan = Color(0xFF62E9F7)
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(6.dp).clip(CircleShape).background(Color(0xFF64F5C2)))
+                Spacer(Modifier.width(7.dp))
+                Text("J.A.R.V.I.S  //  SISTEMA ONLINE", color = cyan.copy(alpha = 0.86f), fontSize = 9.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.height(2.dp))
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(time, color = Color.White, fontSize = 51.sp, lineHeight = 54.sp, fontWeight = FontWeight.ExtraLight, letterSpacing = (-2).sp)
+                if (showDate) {
+                    Spacer(Modifier.width(10.dp))
+                    Text(date, color = Color(0xFFB7DDE5), fontSize = 10.sp, letterSpacing = 1.2.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 9.dp))
+                }
+            }
+            if (weatherCity.isNotBlank()) {
+                Row(
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp))
+                        .background(Color(0xFF0B2631).copy(alpha = 0.72f))
+                        .border(1.dp, cyan.copy(alpha = 0.20f), RoundedCornerShape(8.dp))
+                        .clickable(onClick = onWeatherClick)
+                        .padding(horizontal = 9.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(weather?.let { weatherEmoji(it.code) } ?: "◌", fontSize = 13.sp)
+                    Spacer(Modifier.width(6.dp))
+                    Text(weather?.let { weatherDescription(it.code) } ?: "CLIMA // $weatherCity", color = Color(0xFFD2E8ED), fontSize = 10.sp, maxLines = 1)
+                    Spacer(Modifier.width(7.dp))
+                    Text(weather?.let { "${it.temperature.roundToInt()}°" } ?: "--", color = cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.width(5.dp))
+                    Text(if (weatherExpanded) "⌃" else "⌄", color = cyan.copy(alpha = 0.75f), fontSize = 12.sp)
+                }
+            }
+        }
+        Box(
+            modifier = Modifier.size(82.dp).padding(3.dp)
+                .border(1.dp, cyan.copy(alpha = 0.62f), CircleShape)
+                .padding(5.dp).border(1.dp, cyan.copy(alpha = 0.28f), CircleShape)
+                .clickable(onClick = onAlarm),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(Modifier.fillMaxSize().padding(8.dp).border(1.dp, cyan.copy(alpha = 0.22f), CircleShape))
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("AI", color = cyan, fontSize = 23.sp, fontWeight = FontWeight.Light, letterSpacing = 2.sp)
+                Text("CORE", color = Color.White.copy(alpha = 0.65f), fontSize = 7.sp, letterSpacing = 1.5.sp)
+            }
+            Box(Modifier.align(Alignment.TopCenter).offset(y = (-3).dp).size(5.dp).background(cyan, CircleShape))
+            Box(Modifier.align(Alignment.BottomCenter).offset(y = 3.dp).size(5.dp).background(cyan.copy(alpha = 0.7f), CircleShape))
+        }
+        IconButton(onClick = onSettings, modifier = Modifier.size(38.dp)) {
+            Icon(Icons.Default.Settings, contentDescription = "Configurar", tint = cyan.copy(alpha = 0.88f), modifier = Modifier.size(20.dp))
+        }
+    }
 }
 
 private fun decodeWallpaper(context: Context, uri: Uri): ImageBitmap? {
