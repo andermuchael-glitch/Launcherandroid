@@ -1717,28 +1717,35 @@ private fun AppDrawer(
                             awaitEachGesture {
                                 val down = awaitFirstDown(requireUnconsumed = false)
                                 var lastTarget = -1
-                                suspend fun jump(positionY: Float) {
-                                    val y = positionY.coerceIn(0f, size.height.toFloat())
-                                    val fraction = if (size.height > 0) y / size.height else 0f
-                                    val letterIndex = (fraction * alphabet.size).toInt().coerceIn(0, alphabet.lastIndex)
-                                    val letter = alphabet[letterIndex]
-                                    val target = letterPositions[letter]
-                                        ?: letterPositions.entries.minByOrNull {
-                                            kotlin.math.abs(it.key.first().code - letter.first().code)
-                                        }?.value
-                                    // Faz a rolagem sequencial no gesto atual, sem criar dezenas
-                                    // de corrotinas concorrentes durante um arraste rápido.
-                                    if (target != null && target != lastTarget) {
-                                        lastTarget = target
-                                        listState.scrollToItem(target)
-                                    }
+                                // Mantém o cálculo dentro do escopo do gesto, que é um
+                                // restricted coroutine scope do Compose.
+                                val initialY = down.position.y.coerceIn(0f, size.height.toFloat())
+                                val initialFraction = if (size.height > 0) initialY / size.height else 0f
+                                val initialLetter = alphabet[(initialFraction * alphabet.size).toInt().coerceIn(0, alphabet.lastIndex)]
+                                val initialTarget = letterPositions[initialLetter]
+                                    ?: letterPositions.entries.minByOrNull {
+                                        kotlin.math.abs(it.key.first().code - initialLetter.first().code)
+                                    }?.value
+                                if (initialTarget != null) {
+                                    lastTarget = initialTarget
+                                    listState.scrollToItem(initialTarget)
                                 }
-                                jump(down.position.y)
                                 while (true) {
                                     val event = awaitPointerEvent()
                                     val change = event.changes.firstOrNull() ?: break
                                     if (!change.pressed) break
-                                    jump(change.position.y)
+                                    val y = change.position.y.coerceIn(0f, size.height.toFloat())
+                                    val fraction = if (size.height > 0) y / size.height else 0f
+                                    val letter = alphabet[(fraction * alphabet.size).toInt().coerceIn(0, alphabet.lastIndex)]
+                                    val target = letterPositions[letter]
+                                        ?: letterPositions.entries.minByOrNull {
+                                            kotlin.math.abs(it.key.first().code - letter.first().code)
+                                        }?.value
+                                    // Rolagem sequencial, sem criar corrotinas concorrentes.
+                                    if (target != null && target != lastTarget) {
+                                        lastTarget = target
+                                        listState.scrollToItem(target)
+                                    }
                                 }
                             }
                         },
