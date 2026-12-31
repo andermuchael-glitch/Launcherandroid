@@ -495,7 +495,7 @@ fun LauncherScreen() {
 
     if (drawerOpen) {
         AppDrawer(
-            apps = filteredApps,
+            apps = apps,
             loading = appsLoading,
             onReload = { reloadAppsTrigger++ },
             query = query,
@@ -1494,12 +1494,18 @@ private fun AppDrawer(
     val scope = rememberCoroutineScope()
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
 
+    // Ordena a lista completa uma única vez. A busca filtra a lista já ordenada,
+    // evitando ordenar novamente todos os resultados a cada tecla digitada.
     val organizedApps = remember(apps) {
         apps.sortedBy { it.label.lowercase(Locale("pt", "BR")) }
     }
+    val visibleApps = remember(organizedApps, query) {
+        if (query.isBlank()) organizedApps
+        else organizedApps.filter { it.label.contains(query, ignoreCase = true) }
+    }
 
-    val grouped = remember(organizedApps) {
-        organizedApps.groupBy {
+    val grouped = remember(visibleApps) {
+        visibleApps.groupBy {
             it.label.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "#"
         }.toSortedMap(compareBy { if (it == "#") "{" else it })
     }
@@ -1555,7 +1561,7 @@ private fun AppDrawer(
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    "${organizedApps.size} aplicativos",
+                    "${visibleApps.size} aplicativos",
                     color = Color.White.copy(alpha = 0.45f),
                     style = MaterialTheme.typography.labelSmall
                 )
@@ -1599,7 +1605,7 @@ private fun AppDrawer(
         Spacer(Modifier.height(10.dp))
 
         Row(modifier = Modifier.fillMaxSize()) {
-            if (organizedApps.isEmpty()) {
+            if (visibleApps.isEmpty()) {
                 Box(
                     modifier = Modifier.weight(1f).fillMaxHeight(),
                     contentAlignment = Alignment.Center
@@ -1671,7 +1677,8 @@ private fun AppDrawer(
                         .pointerInput(letterPositions, rows) {
                             awaitEachGesture {
                                 val down = awaitFirstDown(requireUnconsumed = false)
-                                fun jump(positionY: Float) {
+                                var lastTarget = -1
+                                suspend fun jump(positionY: Float) {
                                     val y = positionY.coerceIn(0f, size.height.toFloat())
                                     val fraction = if (size.height > 0) y / size.height else 0f
                                     val letterIndex = (fraction * alphabet.size).toInt().coerceIn(0, alphabet.lastIndex)
@@ -1680,7 +1687,12 @@ private fun AppDrawer(
                                         ?: letterPositions.entries.minByOrNull {
                                             kotlin.math.abs(it.key.first().code - letter.first().code)
                                         }?.value
-                                    if (target != null) scope.launch { listState.scrollToItem(target) }
+                                    // Faz a rolagem sequencial no gesto atual, sem criar dezenas
+                                    // de corrotinas concorrentes durante um arraste rápido.
+                                    if (target != null && target != lastTarget) {
+                                        lastTarget = target
+                                        listState.scrollToItem(target)
+                                    }
                                 }
                                 jump(down.position.y)
                                 while (true) {
