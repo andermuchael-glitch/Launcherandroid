@@ -1417,10 +1417,13 @@ private fun decodeWallpaper(context: Context, uri: Uri): ImageBitmap? {
         resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
         val metrics = context.resources.displayMetrics
-        val targetW = metrics.widthPixels * 2
-        val targetH = metrics.heightPixels * 2
+        // Decodifica perto da resolução real da tela. O limite anterior podia
+        // carregar wallpapers com até 3x a largura/altura do display, elevando muito
+        // o uso de RAM e a pressão do coletor de lixo.
+        val targetW = metrics.widthPixels
+        val targetH = metrics.heightPixels
         var sample = 1
-        while (bounds.outWidth / sample > targetW * 1.5 || bounds.outHeight / sample > targetH * 1.5) sample *= 2
+        while (bounds.outWidth / sample > targetW * 1.25 || bounds.outHeight / sample > targetH * 1.25) sample *= 2
         val options = BitmapFactory.Options().apply { inSampleSize = sample; inPreferredConfig = android.graphics.Bitmap.Config.RGB_565 }
         resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options)?.asImageBitmap() }
     }.getOrNull()
