@@ -228,6 +228,42 @@ fun LauncherScreen() {
         }
     }
 
+    // Atualiza a lista somente quando o Android informa que um app foi instalado,
+    // removido ou atualizado. Voltar de um aplicativo comum não dispara uma varredura
+    // completa do PackageManager, evitando engasgos ao retornar à tela inicial.
+    DisposableEffect(context) {
+        val packageReceiver = object : android.content.BroadcastReceiver() {
+            override fun onReceive(receiverContext: Context?, intent: Intent?) {
+                val action = intent?.action ?: return
+                if (action in setOf(
+                        Intent.ACTION_PACKAGE_ADDED,
+                        Intent.ACTION_PACKAGE_REMOVED,
+                        Intent.ACTION_PACKAGE_CHANGED,
+                        Intent.ACTION_PACKAGE_REPLACED
+                    )
+                ) {
+                    AppRepository.invalidateCache()
+                    apps = emptyList()
+                    reloadAppsTrigger++
+                }
+            }
+        }
+        val filter = android.content.IntentFilter().apply {
+            addAction(Intent.ACTION_PACKAGE_ADDED)
+            addAction(Intent.ACTION_PACKAGE_REMOVED)
+            addAction(Intent.ACTION_PACKAGE_CHANGED)
+            addAction(Intent.ACTION_PACKAGE_REPLACED)
+            addDataScheme("package")
+        }
+        ContextCompat.registerReceiver(
+            context,
+            packageReceiver,
+            filter,
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+        onDispose { runCatching { context.unregisterReceiver(packageReceiver) } }
+    }
+
     // Evita refazer filtros e buscas na lista de apps a cada atualização do relógio.
     // A tela principal atualiza o horário a cada segundo; estes cálculos só mudam
     // quando a lista de apps, a busca ou os favoritos realmente mudam.
@@ -1962,6 +1998,7 @@ private fun FolderAppsDialog(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     items(folderApps, key = { it.packageName }) { app ->
+                        val iconBitmap = rememberAppIconBitmap(app)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -1970,13 +2007,15 @@ private fun FolderAppsDialog(
                                 .padding(horizontal = 10.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Image(
-                                bitmap = app.icon.toBitmap(80, 80).asImageBitmap(),
-                                contentDescription = app.label,
-                                modifier = Modifier
-                                    .size(44.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                            )
+                            if (iconBitmap != null) {
+                                Image(
+                                    bitmap = iconBitmap,
+                                    contentDescription = app.label,
+                                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(12.dp))
+                                )
+                            } else {
+                                Icon(Icons.Default.Apps, contentDescription = app.label, modifier = Modifier.size(44.dp), tint = Color.White.copy(alpha = 0.55f))
+                            }
                             Spacer(Modifier.width(12.dp))
                             Text(
                                 app.label,
@@ -2026,11 +2065,16 @@ private fun FolderEditorDialog(
 }
 @Composable
 private fun AppLongPressMenu(app: AppInfo, isFavorite: Boolean, onDismiss: () -> Unit, onToggleFavorite: () -> Unit, onAddToFolder: () -> Unit, onAppInfo: () -> Unit, onUninstall: () -> Unit) {
+    val iconBitmap = rememberAppIconBitmap(app)
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Image(bitmap = app.icon.toBitmap(80, 80).asImageBitmap(), contentDescription = null, modifier = Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)))
+                if (iconBitmap != null) {
+                    Image(bitmap = iconBitmap, contentDescription = null, modifier = Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)))
+                } else {
+                    Icon(Icons.Default.Apps, contentDescription = null, modifier = Modifier.size(46.dp), tint = Color.White.copy(alpha = 0.6f))
+                }
                 Spacer(Modifier.width(12.dp))
                 Text(app.label, maxLines = 2)
             }
