@@ -7,6 +7,10 @@ data class WallpaperOption(
 )
 
 val wallpaperOptions = listOf(
+    WallpaperOption("J.A.R.V.I.S // Núcleo de energia", "https://images.unsplash.com/photo-1634017839464-5c339ebe3cb4?auto=format&fit=crop&w=2160&q=90", "Unsplash"),
+    WallpaperOption("J.A.R.V.I.S // Circuitos azuis", "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=2160&q=90", "Unsplash"),
+    WallpaperOption("J.A.R.V.I.S // Inteligência artificial", "https://images.unsplash.com/photo-1677442136019-21780ecad995?auto=format&fit=crop&w=2160&q=90", "Unsplash"),
+    WallpaperOption("J.A.R.V.I.S // Tecnologia neon", "https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=2160&q=90", "Unsplash"),
     WallpaperOption("Terra vista do espaço", "https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?auto=format&fit=crop&w=2160&q=90", "Unsplash"),
     WallpaperOption("Galáxia profunda", "https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=2160&q=90", "Unsplash"),
     WallpaperOption("Montanhas à noite", "https://images.unsplash.com/photo-1419242902214-272b3f66ee7a?auto=format&fit=crop&w=2160&q=90", "Unsplash"),
